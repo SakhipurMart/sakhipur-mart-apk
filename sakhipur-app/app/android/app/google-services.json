@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "217306973161",
+    "project_id": "sakhipur-mart",
+    "storage_bucket": "sakhipur-mart.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:217306973161:android:62b709513a6da2efce8178",
+        "android_client_info": {
+          "package_name": "com.sakhipurbazar.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "217306973161-5s9bcvi6vlll6rpeqlp9pj9c5t24k8dv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCkhiafwD_yIKQY4pcEv43Pv58vhVGx8CY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "217306973161-5s9bcvi6vlll6rpeqlp9pj9c5t24k8dv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

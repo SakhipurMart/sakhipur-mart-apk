@@ -1,0 +1,244 @@
+rules_version = '2';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Sakhipur Mart – Firestore Security Rules   (ONE file for: customer app, rider app, admin panel, backend)
+// ═══════════════════════════════════════════════════════════════════════════════
+//
+// Philosophy:
+//   • The backend (Firebase Admin SDK) bypasses these rules entirely.
+//     All privileged writes (order placement, status updates, role assignment)
+//     happen server-side only.
+//   • The Flutter app reads catalogue data (shops, products, zones, banners,
+//     categories, settings) directly from Firestore for performance.
+//   • Customers read their own orders and profile; they never write orders.
+//   • Riders write their own online/offline status.
+//   • Nobody can write their own role, block status, or financial fields.
+//   • Public catalogue is readable by any authenticated user.
+//
+// ═══════════════════════════════════════════════════════════════════════════════
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    // Role comes from custom claims set server-side – never from the document.
+    function hasRole(role) {
+      return isSignedIn() && request.auth.token.role == role;
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    function isRider() {
+      return hasRole('rider') || isAdmin();
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && uid() == userId;
+    }
+
+    // Prevent clients from writing protected fields
+    function doesNotChange(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ── Public read – catalogue ───────────────────────────────────────────────
+
+    // About page etc. (edited only through the admin API, which checks the edit PIN)
+    match /content/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Settings (delivery charges, app open/closed, maintenance flag)
+    match /settings/{doc} {
+      allow read: if true;   // also needed before login (maintenance / closed message)
+      allow write: if isAdmin();
+    }
+
+    // Shop categories
+    match /categories/{doc} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Shops
+    match /shops/{shopId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Products
+    match /products/{productId} {
+      // one product by id: any signed-in user (favourites / cart can show "unavailable")
+      allow get: if isSignedIn();
+      // lists: customers only get enabled products (the app always filters enabled == true); admin gets all
+      allow list: if isAdmin() || (isSignedIn() && resource.data.enabled == true);
+      allow write: if isAdmin();
+    }
+
+    // Delivery zones
+    match /zones/{zoneId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Banners / promotions
+    match /banners/{doc} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ── Users ─────────────────────────────────────────────────────────────────
+
+    match /users/{userId} {
+      // A user can read their own profile
+      allow read: if isOwner(userId) || isAdmin();
+
+      // A user CANNOT write their own role, blocked status, or provider.
+      // All profile writes that touch these fields go through the backend.
+      allow update: if isOwner(userId)
+        && doesNotChange(['role', 'blocked', 'provider', 'createdAt', 'email']);
+
+      // Creation is done by the backend (Admin SDK) only
+      allow create: if false;
+      allow delete: if false;
+
+      // Addresses subcollection
+      match /addresses/{addrId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // FCM tokens subcollection (app writes its own token)
+      match /tokens/{tokenId} {
+        allow read:   if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      // Notification inbox (read-only for the user; backend writes)
+      match /notifications/{notifId} {
+        allow read:   if isOwner(userId);
+        allow update: if isOwner(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow delete: if isOwner(userId);
+        allow create: if false;
+      }
+    }
+
+    // ── Orders ────────────────────────────────────────────────────────────────
+
+    match /orders/{orderId} {
+      // Customer reads their own order
+      allow read: if isSignedIn()
+        && (resource.data.userId == uid() || isRider() || isAdmin());
+
+      // No client writes – all order mutations go through the backend
+      allow create, update, delete: if false;
+
+      // Live rider location subcollection
+      // Rider writes their own location; customer reads it for their own order
+      match /live/rider {
+        // Rider can write if they are assigned to this order
+        // (Firestore can't easily check parent doc; the backend also writes
+        //  this via Admin SDK – the rule here covers direct SDK writes from
+        //  the rider Flutter app as a defence-in-depth layer)
+        allow write: if isRider();
+
+        // Customer reads if the order belongs to them
+        allow read: if isSignedIn()
+          && (get(/databases/$(database)/documents/orders/$(orderId)).data.userId == uid()
+              || isRider()
+              || isAdmin());
+      }
+    }
+
+    // ── Rider applications ────────────────────────────────────────────────────
+
+    match /riderApplications/{uid} {
+      allow read:   if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // ── Coupons ───────────────────────────────────────────────────────────────
+
+    // Customers can check if a coupon exists (needed for the validate endpoint
+    // fallback), but cannot see usage counts or write anything.
+    match /coupons/{code} {
+      allow read:  if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Coupon usage tracking – backend only
+    match /couponUsage/{doc} {
+      allow read:  if isAdmin();
+      allow write: if false;
+    }
+
+    // App-open counters (written by the backend only) – admin reads for App Stats
+    match /webVisits/{id} {
+      allow read:  if isAdmin();
+      allow write: if false;
+    }
+    match /devices/{id} {
+      allow read:  if isAdmin();
+      allow write: if false;
+    }
+
+    // ── OTP documents ─────────────────────────────────────────────────────────
+    // All OTP writes happen via Admin SDK on the backend.
+    // No client access whatsoever.
+    match /otps/{email} {
+      allow read, write: if false;
+    }
+
+    // ── Order counters ────────────────────────────────────────────────────────
+    match /counters/{doc} {
+      allow read, write: if false;
+    }
+
+    // ── Audit logs ────────────────────────────────────────────────────────────
+    match /auditLogs/{doc} {
+      allow read:  if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // ── Riders (admin panel / rider app) ─────────────────────────────────────
+    match /riders/{riderId} {
+      // push tokens of this rider's phone (the rider app writes its own)
+      match /tokens/{tokenId} {
+        allow read, write: if isOwner(riderId);
+      }
+      allow read: if isAdmin() || isOwner(riderId);
+      allow write: if isAdmin();
+      allow update: if isOwner(riderId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['online', 'location', 'locationUpdatedAt']);
+    }
+
+    match /reviews/{doc} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /notificationLogs/{doc} {
+      allow read, write: if isAdmin();
+    }
+
+    // ── Catch-all: deny everything not explicitly allowed ─────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

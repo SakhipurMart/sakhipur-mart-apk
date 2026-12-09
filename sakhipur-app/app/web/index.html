@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="সখীপুর মার্ট – স্থানীয় বাজার, আপনার দরজায়। Shop local, delivered to your door.">
+  <meta name="theme-color" content="#1B8A2F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sakhipur Mart">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Sakhipur Mart – সখীপুর মার্ট</title>
+  <style>
+    html,body{margin:0;height:100%;background:#E9EFEA;font-family:system-ui,sans-serif}
+    #boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#1B8A2F;font-weight:800;font-size:20px}
+    #boot i{width:56px;height:56px;border:5px solid #cfe6d3;border-top-color:#1B8A2F;border-radius:50%;animation:s 1s linear infinite}
+    @keyframes s{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <div id="boot"><i></i>Sakhipur Mart</div>
+  <script src="flutter_bootstrap.js" async></script>
+  <script>window.addEventListener('flutter-first-frame',function(){var b=document.getElementById('boot');if(b)b.remove();});</script>
+</body>
+</html>

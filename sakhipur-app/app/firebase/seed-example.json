@@ -1,0 +1,32 @@
+{
+  "settings/app": {
+    "minOrder": 100,
+    "defaultDeliveryCharge": 40,
+    "freeDeliveryAbove": 1500,
+    "serviceOpen": true,
+    "maintenance": false,
+    "closedMessage": "",
+    "supportPhone": "01XXXXXXXXX",
+    "whatsapp": "01XXXXXXXXX",
+    "codEnabled": true,
+    "minVersionCode": 0
+  },
+  "categories/food": { "nameBn": "খাবার ও রেস্টুরেন্ট", "nameEn": "Food & Restaurants", "emoji": "🍔", "iconUrl": "", "order": 1, "enabled": true },
+  "categories/grocery": { "nameBn": "মুদি", "nameEn": "Grocery", "emoji": "🛒", "iconUrl": "", "order": 2, "enabled": true },
+  "categories/gas": { "nameBn": "গ্যাস সিলিন্ডার", "nameEn": "LPG Gas", "emoji": "🔥", "iconUrl": "", "order": 3, "enabled": true },
+  "categories/water": { "nameBn": "খাবার পানি", "nameEn": "Drinking Water", "emoji": "💧", "iconUrl": "", "order": 4, "enabled": true },
+  "zones/sadar": { "nameBn": "সখিপুর সদর", "nameEn": "Sakhipur Sadar", "type": "area", "parentId": null, "deliveryCharge": 30, "order": 1, "enabled": true },
+  "zones/sadar-bazar": { "nameBn": "বাজার এলাকা", "nameEn": "Bazar Area", "type": "village", "parentId": "sadar", "deliveryCharge": null, "order": 1, "enabled": true },
+  "zones/kakrajan": { "nameBn": "কাকরাজান", "nameEn": "Kakrajan", "type": "area", "parentId": null, "deliveryCharge": 60, "order": 2, "enabled": true },
+  "shops/demo-shop": {
+    "nameBn": "ডেমো দোকান", "nameEn": "Demo Shop", "logoUrl": "", "coverUrl": "",
+    "address": "Sakhipur Bazar", "phone": "01XXXXXXXXX", "lat": 24.3167, "lng": 90.1833,
+    "rating": 4.5, "ratingCount": 10, "deliveryMinutes": 30, "categoryIds": ["food"],
+    "openTime": "09:00", "closeTime": "22:00", "isOpen": true, "featured": true, "enabled": true
+  },
+  "products/demo-burger": {
+    "shopId": "demo-shop", "categoryId": "food", "nameBn": "চিকেন বার্গার", "nameEn": "Chicken Burger",
+    "descBn": "", "descEn": "Fresh chicken burger with special sauce", "unit": "1 pc",
+    "price": 120, "oldPrice": 150, "images": [], "available": true, "featured": true, "popular": true, "enabled": true
+  }
+}
